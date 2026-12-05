@@ -7,6 +7,7 @@ set -e
 desktop_file_src='colorfolder-breeze.desktop'
 desktop_file='colorfolder.desktop'
 script_file='colorfolder.sh'
+manager_file='colorfolder-manager.sh'
 
 # ── Locate the user-writable service-menu directory ──────────────────────────
 # Plasma 6 ships kio/servicemenus and kf6-config (the successor to kf5-config).
@@ -22,6 +23,12 @@ script_file='colorfolder.sh'
 
 resolve_service_path() {
     local config_tool=""
+
+    # Test/override hook: skip detection when explicitly pointed at a directory.
+    if [ -n "$COLORFOLDER_SERVICE_DIR" ]; then
+        echo "$COLORFOLDER_SERVICE_DIR"
+        return 0
+    fi
 
     if command -v kf6-config &>/dev/null; then
         config_tool="kf6-config"
@@ -63,18 +70,25 @@ fi
 # ── Copy files ───────────────────────────────────────────────────────────────
 echo "Installing: $service_path/$desktop_file"
 echo "Installing: $service_path/$script_file"
+echo "Installing: $service_path/$manager_file"
 
 cp "./$desktop_file_src" "$service_path/$desktop_file"
-cp "./$script_file"       "$service_path/$script_file"
+cp "./$script_file"      "$service_path/$script_file"
+cp "./$manager_file"     "$service_path/$manager_file"
 
-# ── Rewrite script path inside the .desktop file ─────────────────────────────
+# ── Rewrite script paths inside the .desktop file ────────────────────────────
 full_script_path="$service_path/$script_file"
 # Escape forward slashes for sed
 escaped_path="${full_script_path//\//\\/}"
 sed -i "s/colorfolder\.sh/$escaped_path/g" "$service_path/$desktop_file"
 
-# ── Mark both files executable (required by Plasma 6 authorization check) ────
+full_manager_path="$service_path/$manager_file"
+escaped_manager="${full_manager_path//\//\\/}"
+sed -i "s/colorfolder-manager\.sh/$escaped_manager/g" "$service_path/$desktop_file"
+
+# ── Mark all files executable (required by Plasma 6 authorization check) ─────
 chmod +x "$service_path/$script_file"
+chmod +x "$service_path/$manager_file"
 chmod +x "$service_path/$desktop_file"
 
 # ── Rebuild sycoca ────────────────────────────────────────────────────────────
